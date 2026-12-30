@@ -1,6 +1,6 @@
 # Personal AI Harness
 
-Canonical home for global agent instructions (`AGENTS.md`) and shared skills (`skills/`), linked into `~/.agents/skills/` and any instruction target via `install.sh`.
+Canonical home for global agent instructions (`AGENTS.md`) and shared skills (`skills/`), copied into `~/.agents/skills/` and any instruction target via `install.sh` or `scripts/install.py` (no symlinks required).
 
 ## Layout
 
@@ -15,14 +15,21 @@ Canonical home for global agent instructions (`AGENTS.md`) and shared skills (`s
 | `skills/post-release-observability/` | Tracing, structured logs, RUM/profiling, A/B guardrails, chaos, auditing, and runbooks |
 | `skills/reviewing-prs/` | Independent review of another person's GitHub PR |
 | `skills/pr-address-comments/` | Triage and address review feedback on your own PR |
-| `skills/protector-workflow/` | Personal context and traps for `web-react-protector-user-client` |
 | `skills/grill-me/` | Relentless design interview |
-| `scripts/install.py` | Links `skills/*` and optional `AGENTS.md` targets |
+| `scripts/install.py` | Cross-platform copy installer for `skills/*` and optional `AGENTS.md` targets |
 
 ## Install
 
 ```sh
+# Preview without writing:
+python3 scripts/install.py --dry-run
+
+# Copy skills to ~/.agents/skills/:
 bash install.sh
-# Optionally also link AGENTS.md to one or more global instruction paths:
+
+# Optionally also copy AGENTS.md to one or more global instruction paths:
 bash install.sh --instructions-target ~/.agents/AGENTS.md
+
+# Overwrite existing destinations:
+python3 scripts/install.py --force
 ```
