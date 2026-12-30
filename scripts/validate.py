@@ -9,7 +9,25 @@ import sys
 
 ROOT = Path(__file__).resolve().parents[1]
 FRONTMATTER_RE = re.compile(r"\A---\s*\n(.*?)\n---\s*\n", re.DOTALL)
+FENCED_CODE_RE = re.compile(r"```.*?```", re.DOTALL)
 LINK_RE = re.compile(r"\[[^\]]+\]\(([^)]+)\)")
+
+
+def extract_description(frontmatter):
+    lines = frontmatter.splitlines()
+    for i, line in enumerate(lines):
+        if line.startswith("description:"):
+            value = line.split(":", 1)[1].strip()
+            if value in (">", ">-", "|", "|-"):
+                block = []
+                for next_line in lines[i + 1 :]:
+                    if next_line.startswith((" ", "\t")):
+                        block.append(next_line.strip())
+                    else:
+                        break
+                return " ".join(part for part in block if part)
+            return value
+    return ""
 
 
 def check_skills(errors):
@@ -25,15 +43,14 @@ def check_skills(errors):
             continue
         fm = match.group(1)
         name_match = re.search(r"^name:\s*([^\s]+)\s*$", fm, re.MULTILINE)
-        desc_match = re.search(r"^description:\s*(.+)$", fm, re.MULTILINE)
         if not name_match:
             errors.append(f"{path.relative_to(ROOT)}: missing 'name' in frontmatter")
         elif name_match.group(1) != path.parent.name:
             errors.append(
                 f"{path.relative_to(ROOT)}: name '{name_match.group(1)}' != directory '{path.parent.name}'"
             )
-        if not desc_match:
-            errors.append(f"{path.relative_to(ROOT)}: missing 'description' in frontmatter")
+        if not extract_description(fm):
+            errors.append(f"{path.relative_to(ROOT)}: missing or empty 'description' in frontmatter")
 
 
 def check_links(errors):
@@ -41,7 +58,7 @@ def check_links(errors):
     for path in md_files:
         if not path.exists():
             continue
-        text = path.read_text(encoding="utf-8")
+        text = FENCED_CODE_RE.sub("", path.read_text(encoding="utf-8"))
         for target in LINK_RE.findall(text):
             target = target.strip().split("#", 1)[0]
             if not target or target.startswith(("http://", "https://", "mailto:")):

@@ -13,7 +13,7 @@
 
 ## Execution
 - **Align first when ambiguous:** Surface clarifying questions, edge cases, and success criteria before acting. A plan request stops at the plan.
-- **Verify with real signals:** For behavior fixes, confirm a meaningful baseline failure (red) before verifying the fix (green). For High/Critical or production-facing changes, follow `skills/ai-safety-net/SKILL.md`.
+- **Verify with real signals:** For behavior fixes, confirm a meaningful baseline failure (red) before verifying the fix (green). For High/Critical or production-facing changes, follow [skills/ai-safety-net/SKILL.md](./skills/ai-safety-net/SKILL.md).
 - **Adapt on failure:** After two failed attempts with the same approach, stop and rethink the diagnosis.
 - **Protect scope:** Preserve existing user work and test coverage. Stop if scope or risk changes materially.
 
