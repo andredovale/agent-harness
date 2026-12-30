@@ -33,3 +33,8 @@ bash install.sh --instructions-target ~/.agents/AGENTS.md
 # Overwrite existing destinations:
 python3 scripts/install.py --force
 ```
+
+## Disclaimer
+
+Built iteratively since November 2025 based on personal experience, references from specialists in the field, and ongoing refinement with AI agents.
+
