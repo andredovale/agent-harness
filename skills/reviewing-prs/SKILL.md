@@ -16,7 +16,7 @@ The ticket is the requirement, the PR description is the author's claim, and the
 
 ## 2. Gather context and verify locally
 
-- Fetch PR metadata, diff, checks, review bodies, and all paginated review threads (including resolved/outdated for context).
+- Fetch PR metadata, diff, checks, review bodies, and all paginated review threads (including resolved/outdated for context). Reuse the queries in [github.md](../pr-address-comments/references/github.md).
 - Read the linked ticket (one hop) via supported connectors. Disclose unavailable context.
 - Read changed files and callers. Check requirements, edge cases, error/empty states, contracts, state/cache ownership, security/privacy, accessibility/keyboard focus, and test coverage.
 - **Local verification:** Use detached scratch worktrees at head and merge-base (never modify the user's checkout). Inspect scripts/hooks/network targets before running untrusted PR code; ask for approval if unsafe or missing prerequisites.

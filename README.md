@@ -24,6 +24,7 @@ Minimal, harness-agnostic global contract (`AGENTS.md`) and shared safety-net sk
 python3 scripts/validate.py
 python3 scripts/install.py --dry-run
 bash install.sh                                         # copies skills to ~/.agents/skills/
+bash install.sh --force                                 # updates existing destinations
 bash install.sh --instructions-target ~/.agents/AGENTS.md
 ```
 
