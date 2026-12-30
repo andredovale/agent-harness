@@ -1,5 +1,5 @@
 # Portable Observability & On-Call Readiness Spec (YAML)
-# Adapt to Datadog, Grafana/Prometheus, OpenTelemetry Collector, Terraform, etc.
+# Adapt to your observability, alerting, and IaC stack.
 
 service: my-service
 owner_team: platform
@@ -14,10 +14,10 @@ telemetry:
   logging:
     format: json
     required_fields: ["timestamp", "level", "service", "release", "trace_id"]
-    redact_fields: ["password", "token", "authorization", "cpf", "credit_card"]
+    redact_fields: ["password", "token", "authorization", "national_id", "payment_card"]
   rum:
     web_vitals: ["LCP", "INP", "CLS"]
-    mobile_metrics: ["cold_start_ms", "crash_free_sessions", "js_fps"]
+    mobile_metrics: ["cold_start_ms", "crash_free_sessions", "ui_frame_rate"]
 
 slos:
   availability:
@@ -31,14 +31,14 @@ alerts:
   - name: high_error_burn_rate
     condition: "5xx_rate > 1% for 5m"
     severity: page
-    runbook_action: "Disable feature flag or rollback canary revision"
+    runbook_action: "Disable feature flag or roll back canary revision"
   - name: mobile_crash_spike
     condition: "crash_free_sessions < 99.5% for 15m"
     severity: page
-    runbook_action: "Halt EAS OTA rollout and revert to previous channel bundle"
+    runbook_action: "Halt staged mobile/OTA rollout and revert to previous release"
 
 resilience:
-  outbound_http_timeout_ms: 5000
+  outbound_timeout_ms: 5000
   retries: 2
   backoff: exponential_with_jitter
   audit_events_enabled_for: ["auth.login", "role.change", "billing.charge", "data.delete"]

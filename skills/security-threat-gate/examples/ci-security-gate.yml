@@ -1,5 +1,5 @@
 # Portable CI/CD Template: Security & Threat Gate
-# Translate triggers/runners to GitHub Actions, GitLab CI, Azure Pipelines, etc.
+# Replace placeholders with your stack's tools from skills/ai-safety-net/references/matrix.md
 
 name: security-threat-gate
 
@@ -12,21 +12,15 @@ jobs:
   secret_detection:
     stage: secret-scan
     steps:
-      - run: gitleaks detect --source . --verbose --redact
+      - run: echo "Scan repo and diff for leaked secrets (e.g. gitleaks, trufflehog)"
 
   sast_and_dependencies:
     stage: sast-and-deps
     steps:
-      # SAST across TS, React, RN, Node, Python
-      - run: semgrep scan --config auto --error
-      # Node/TS dependencies
-      - run: npm audit --audit-level=high
-      # Python dependencies & SAST
-      - run: pip-audit
-      - run: bandit -r src/ -ll
+      - run: echo "Run SAST (e.g. semgrep --config auto --error, gosec, bandit)"
+      - run: echo "Audit dependencies for high/critical CVEs (e.g. npm audit, pip-audit, govulncheck, cargo audit)"
 
   iac_and_container_scan:
     stage: iac-security
     steps:
-      - run: trivy config --severity HIGH,CRITICAL --exit-code 1 .
-      - run: checkov -d . --quiet --compact
+      - run: echo "Scan IaC and container configs for least-privilege/policy issues (e.g. trivy config, checkov)"

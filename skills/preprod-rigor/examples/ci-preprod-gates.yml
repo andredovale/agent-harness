@@ -1,5 +1,5 @@
 # Portable CI/CD Template: Pre-Production Rigor Gates
-# Translate triggers/runners to GitHub Actions, GitLab CI, Azure Pipelines, etc.
+# Replace placeholders with your stack's tools from skills/ai-safety-net/references/matrix.md
 
 name: preprod-rigor-gates
 
@@ -10,50 +10,27 @@ stages:
   - ui-acceptance
 
 jobs:
-  ts_react_node_static:
+  static_and_lint:
     stage: static-analysis
     steps:
-      - run: npm ci
-      - run: npx tsc --noEmit
-      - run: npx eslint . --max-warnings=0
+      - run: echo "Run strict typecheck and linter (e.g. tsc/eslint, ruff/mypy, go vet, cargo clippy, analyzers)"
+      - run: echo "Validate IaC/CI syntax (e.g. tflint, terraform validate, actionlint, yamllint)"
 
-  python_static:
-    stage: static-analysis
-    steps:
-      - run: pip install -r requirements.txt
-      - run: ruff check .
-      - run: mypy src/
-
-  iac_static:
-    stage: static-analysis
-    steps:
-      - run: terraform fmt -check -recursive
-      - run: terraform validate
-      - run: tflint --recursive
-
-  property_and_contract_tests:
+  property_fuzz_and_contracts:
     stage: property-and-contract
     steps:
-      # TS/Node/React/RN: fast-check property tests + schema/contract checks
-      - run: npm test -- --run
-      # Python: hypothesis property tests + schemathesis OpenAPI fuzzing
-      - run: pytest -q
-      # Optional API contract fuzz against local OpenAPI spec:
-      # - run: schemathesis run openapi.yaml --checks all
+      - run: echo "Run unit + property-based/fuzz tests (e.g. fast-check, hypothesis, go test -fuzz, proptest)"
+      - run: echo "Validate API/event contracts against shared schemas (e.g. OpenAPI, Protobuf, Pact, schemathesis)"
 
-  mutation_gate_critical_paths:
+  mutation_and_benchmarks:
     stage: mutation-and-bench
-    # Run on PRs touching core domain, auth, billing, or parsers
     steps:
-      # TS/JS
-      - run: npx stryker run --mutate "src/core/**/*.ts"
-      # Python
-      # - run: mutmut run --paths-to-mutate=src/core/
+      # Scope to changed critical modules (core domain, auth, billing, parsers)
+      - run: echo "Run mutation testing (target >= 80%; e.g. Stryker, mutmut, cargo-mutants, PITest)"
+      - run: echo "Run hot-path benchmarks against baseline"
 
-  ui_and_accessibility:
+  ui_acceptance_and_a11y:
     stage: ui-acceptance
     steps:
-      # Web (React): Playwright + axe-core
-      - run: npx playwright test
-      # Mobile (React Native): Maestro / Detox
-      # - run: maestro test .maestro/critical-flows/
+      # Skip for headless/backend-only services
+      - run: echo "Run critical-path E2E + accessibility checks (web/mobile)"
