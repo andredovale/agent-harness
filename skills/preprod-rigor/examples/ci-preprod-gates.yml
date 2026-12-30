@@ -1,0 +1,59 @@
+# Portable CI/CD Template: Pre-Production Rigor Gates
+# Translate triggers/runners to GitHub Actions, GitLab CI, Azure Pipelines, etc.
+
+name: preprod-rigor-gates
+
+stages:
+  - static-analysis
+  - property-and-contract
+  - mutation-and-bench
+  - ui-acceptance
+
+jobs:
+  ts_react_node_static:
+    stage: static-analysis
+    steps:
+      - run: npm ci
+      - run: npx tsc --noEmit
+      - run: npx eslint . --max-warnings=0
+
+  python_static:
+    stage: static-analysis
+    steps:
+      - run: pip install -r requirements.txt
+      - run: ruff check .
+      - run: mypy src/
+
+  iac_static:
+    stage: static-analysis
+    steps:
+      - run: terraform fmt -check -recursive
+      - run: terraform validate
+      - run: tflint --recursive
+
+  property_and_contract_tests:
+    stage: property-and-contract
+    steps:
+      # TS/Node/React/RN: fast-check property tests + schema/contract checks
+      - run: npm test -- --run
+      # Python: hypothesis property tests + schemathesis OpenAPI fuzzing
+      - run: pytest -q
+      # Optional API contract fuzz against local OpenAPI spec:
+      # - run: schemathesis run openapi.yaml --checks all
+
+  mutation_gate_critical_paths:
+    stage: mutation-and-bench
+    # Run on PRs touching core domain, auth, billing, or parsers
+    steps:
+      # TS/JS
+      - run: npx stryker run --mutate "src/core/**/*.ts"
+      # Python
+      # - run: mutmut run --paths-to-mutate=src/core/
+
+  ui_and_accessibility:
+    stage: ui-acceptance
+    steps:
+      # Web (React): Playwright + axe-core
+      - run: npx playwright test
+      # Mobile (React Native): Maestro / Detox
+      # - run: maestro test .maestro/critical-flows/

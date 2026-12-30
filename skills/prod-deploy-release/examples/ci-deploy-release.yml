@@ -1,0 +1,41 @@
+# Portable CI/CD Template: Deploy & Release Safety Gates
+# Translate triggers/runners to GitHub Actions, GitLab CI, Azure Pipelines, etc.
+
+name: prod-deploy-release
+
+stages:
+  - config-and-iac-plan
+  - deploy-canary
+  - load-and-soak
+  - progressive-release
+
+jobs:
+  config_and_iac_preview:
+    stage: config-and-iac-plan
+    steps:
+      # Validate app env/config schema without starting full traffic
+      - run: npm run validate:config || python -m app.config --validate
+      # IaC dry-run plan (fail if unexpected destroy occurs)
+      - run: terraform plan -out=tfplan -detailed-exitcode
+
+  deploy_canary:
+    stage: deploy-canary
+    steps:
+      # Deploy artifact with feature flag OFF or traffic at 1-5%
+      - run: echo "Deploy canary revision $COMMIT_SHA (traffic=5%, flag=false)"
+      # Upload source maps for React / React Native / Node exception tracking
+      - run: echo "sentry-cli sourcemaps upload --release $COMMIT_SHA ./dist"
+
+  load_and_soak_check:
+    stage: load-and-soak
+    steps:
+      # Run k6 against staging or isolated canary
+      - run: k6 run tests/perf/smoke-load.js
+      # Optional soak test on nightly / pre-major release:
+      # - run: k6 run --duration 30m --vus 50 tests/perf/soak.js
+
+  progressive_rollout_gate:
+    stage: progressive-release
+    steps:
+      # Verify error budget / 5xx / p95 before promoting 5% -> 25% -> 100%
+      - run: echo "Check canary SLOs; promote or trigger automated rollback"

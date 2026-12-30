@@ -1,0 +1,32 @@
+# Portable CI/CD Template: Security & Threat Gate
+# Translate triggers/runners to GitHub Actions, GitLab CI, Azure Pipelines, etc.
+
+name: security-threat-gate
+
+stages:
+  - secret-scan
+  - sast-and-deps
+  - iac-security
+
+jobs:
+  secret_detection:
+    stage: secret-scan
+    steps:
+      - run: gitleaks detect --source . --verbose --redact
+
+  sast_and_dependencies:
+    stage: sast-and-deps
+    steps:
+      # SAST across TS, React, RN, Node, Python
+      - run: semgrep scan --config auto --error
+      # Node/TS dependencies
+      - run: npm audit --audit-level=high
+      # Python dependencies & SAST
+      - run: pip-audit
+      - run: bandit -r src/ -ll
+
+  iac_and_container_scan:
+    stage: iac-security
+    steps:
+      - run: trivy config --severity HIGH,CRITICAL --exit-code 1 .
+      - run: checkov -d . --quiet --compact
