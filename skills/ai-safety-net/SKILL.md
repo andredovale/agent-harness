@@ -1,53 +1,38 @@
 ---
 name: ai-safety-net
 description: >-
-  Orchestrates a risk-based verification and safety-net workflow for AI-generated code
-  to minimize human cognitive load without sacrificing reliability. Use this skill
-  whenever implementing non-trivial features, refactoring critical paths, modifying
-  auth/payments/infra, or when the user asks to verify, harden, or ship AI-written code
-  across TypeScript/React, React Native, Node.js, Python, IaC, or CI/CD.
+  Risk-based verification guide for AI-generated code across any language or
+  platform. Minimizes human cognitive load by replacing line-by-line review with
+  deterministic evidence across Pre-Production, Deploy, Release, and Post-Release gates.
 ---
 
-# AI Safety Net (Guide Skill)
+# AI Safety Net
 
-AI can generate code faster than humans can review it line-by-line. This skill shifts
-human effort from **reading every line** to **reviewing deterministic evidence** across
-Pre-Production, Deploy, Release, and Post-Release gates.
+Shift human effort from reading every line to reviewing **deterministic evidence**.
+Skip basic unit-test advice—focus on high-leverage gates that catch AI blind spots.
 
-> Skip basic unit/integration test instructions here—focus on the **high-leverage gates**
-> that catch AI blind spots (happy-path bias, weak tests, missing rollback/telemetry).
+## 1. Classify Risk
 
-## Step 1: Classify the Change (Risk & Domain)
-
-Before writing or signing off on code, classify the change:
-
-| Risk Tier | Triggers | Required Safety Net |
+| Tier | Triggers | Required Gates |
 | :--- | :--- | :--- |
-| **Low** | Copy, styling, isolated UI tweak, docs | Static analysis/lint + existing test suite |
+| **Low** | Copy, styling, isolated UI tweak, docs | Static analysis/lint + existing suite |
 | **Medium** | New component, non-critical endpoint, state change | `preprod-rigor` (contracts + property/UI checks) |
-| **High** | Core business logic, parsers, auth, payments, DB migrations, mobile OTA | `preprod-rigor` (mutation + property/fuzz) + `security-threat-gate` + `prod-deploy-release` (feature flag + canary) |
-| **Critical** | IaC, IAM/network, multi-service orchestration, high-throughput paths | All 4 specialist skills, including `post-release-observability` (tracing, chaos/load, on-call runbook) |
+| **High** | Core logic, parsers, auth, billing, DB migrations, mobile OTA | `preprod-rigor` + `security-threat-gate` + `prod-deploy-release` |
+| **Critical** | IaC, IAM/network, distributed coordination, hot paths | All 4 skills, including `post-release-observability` |
 
-## Step 2: Route to Correlated Specialist Skills
+## 2. Route to Specialist Skills
 
-Activate only the skills needed for the classified risk and stack:
+- [preprod-rigor](../preprod-rigor/SKILL.md) — mutation, property/fuzz, contract, static, formal, benchmark, and UI/a11y gates.
+- [security-threat-gate](../security-threat-gate/SKILL.md) — threat modeling, SAST/DAST, secrets/deps, IaC security, negative tests.
+- [prod-deploy-release](../prod-deploy-release/SKILL.md) — config validation, DB migrations, load/soak, shadowing, feature flags, canary, exception tracking.
+- [post-release-observability](../post-release-observability/SKILL.md) — tracing, structured logs, RUM/profiling, A/B guardrails, chaos, auditing, on-call runbooks.
 
-1. **Pre-Production Rigor** → [preprod-rigor](../preprod-rigor/SKILL.md)
-   *Use for:* Mutation testing, property-based & fuzz tests, contract tests, strict static analysis, benchmarks, and UI/accessibility verification.
-2. **Security & Threat Gate** → [security-threat-gate](../security-threat-gate/SKILL.md)
-   *Use for:* Threat modeling (STRIDE), SAST/DAST, dependency/secret scanning, IaC security, and penetration checks.
-3. **Deploy & Release Safety** → [prod-deploy-release](../prod-deploy-release/SKILL.md)
-   *Use for:* Config validation, load/soak tests, shadowing/tap-compare, feature flags, canary rollouts, and exception tracking.
-4. **Post-Release & Observability** → [post-release-observability](../post-release-observability/SKILL.md)
-   *Use for:* OpenTelemetry tracing, structured logs, RUM/profiling, chaos testing, auditing, and on-call runbooks.
+Tool mappings by language/stack live in [references/matrix.md](./references/matrix.md).
 
-For the full mapping of every practice to stack-specific tools, read [references/matrix.md](./references/matrix.md).
+## 3. Human Review Brief
 
-## Step 3: Produce a Human Review Brief
-
-Never end a High or Critical task with just "Done, tests pass." Present a concise **Human Review Brief** covering:
-
-1. **Risk Tier & Scope:** What changed and why it maps to Low/Medium/High/Critical.
-2. **Evidence Collected:** Exact commands run and outcomes (e.g., mutation score, property tests, contract checks, security scan, IaC plan).
-3. **Production Guardrails:** Feature flag name, rollback/kill-switch mechanism, and telemetry/alerts added.
-4. **Human Attention Needed:** Only the 1–3 assumptions, trade-offs, or threat-model decisions that actually require human judgment.
+For High/Critical changes, close with a brief containing only:
+1. **Risk tier & scope:** Why this tier applies.
+2. **Evidence:** Commands run and key results (mutation score, property/fuzz, contracts, security scan, migration/IaC plan).
+3. **Production guardrails:** Feature flag, rollback/kill-switch, and alerts/telemetry added.
+4. **Human decisions needed:** The 1–3 assumptions, trade-offs, or irreversible choices that require judgment.

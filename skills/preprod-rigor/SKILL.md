@@ -2,60 +2,26 @@
 name: preprod-rigor
 description: >-
   Enforces high-leverage pre-production verification gates that AI models typically
-  skip: mutation testing, property-based and fuzz testing, contract testing, strict
-  static analysis, lightweight formal verification, benchmarks, and UI/accessibility
-  gates across TypeScript/React, React Native, Node.js, Python, and IaC.
+  skip: static analysis, property-based and fuzz testing, mutation testing, contract
+  testing, lightweight formal verification, benchmarks, and UI/accessibility checks
+  across any language or platform.
 ---
 
 # Pre-Production Rigor
 
-AI-generated unit tests often mirror the implementation's assumptions and miss edge
-cases. Use these deterministic gates to prove correctness before code leaves pre-prod.
+AI-generated unit tests often mirror implementation assumptions. Use these gates to
+prove correctness before code leaves pre-production. See [matrix.md](../ai-safety-net/references/matrix.md)
+for language-specific tools.
 
-## 1. Static Analysis & Lint Gates (Zero-Tolerance Baseline)
+## Gates
 
-Run strict typechecking and linting before any test suite:
-* **TypeScript / React / RN / Node:** `tsc --noEmit` (with `strict: true`) + ESLint (include complexity and security plugins).
-* **Python:** `ruff check` + `mypy` or `pyright` in strict mode.
-* **IaC / YAML:** `tflint` / `terraform validate` (Terraform), `yamllint`, and `actionlint` (for GitHub Actions).
-
-## 2. Property-Based & Fuzz Testing (Kill Edge-Case Blind Spots)
-
-Required for parsers, state reducers, pricing/math, validation, and data transforms:
-* **TS / JS (React, RN, Node):** Use `fast-check` to assert invariants across arbitrary inputs (e.g., round-trip serialization, idempotency, bounds).
-* **Python:** Use `hypothesis` (`@given(...)`) for invariants and `atheris` for fuzzing native/parsing boundaries.
-* **Rule:** Never test only 2–3 hardcoded examples on non-trivial pure logic; write at least one invariant property.
-
-## 3. Mutation Testing (Prove Your Tests Actually Catch Bugs)
-
-High line coverage does not mean high fault detection. On High/Critical modules:
-* **TS / JS / Node / React:** Run StrykerJS (`npx stryker run`) scoped to the changed files.
-* **Python:** Run `mutmut run --paths-to-mutate=<changed_module>`.
-* **Target:** Aim for >= 80% mutation score on critical business logic. Inspect surviving mutants—each survivor is either dead code or a missing assertion.
-
-## 4. Contract & Schema Testing (Frontend ↔ Backend Boundaries)
-
-Prevent silent drift between React/React Native clients and Node.js/Python APIs:
-* **Schema-first:** Share or generate types from OpenAPI / JSON Schema / Zod (TS) / Pydantic (Python).
-* **Provider validation:** Run `schemathesis` against Python/Node OpenAPI specs to fuzz-test API contracts automatically.
-* **Consumer/Provider:** Use Pact or strict contract tests whenever a payload changes.
-
-## 5. Lightweight Formal Verification & State Machines
-
-For concurrency, money movement, auth flows, or multi-step checkouts:
-* Model states explicitly (e.g., XState or discriminated unions / branded types in TS; `Enum` + transition table in Python) so illegal states are unrepresentable.
-* For distributed/concurrent protocols, document invariants or verify a small TLA+ / Alloy spec before implementation.
-
-## 6. Benchmarks, UI/UX & Accessibility Gates
-
-* **Performance / Benchmarks:** Use `vitest bench` / `tinybench` (TS/Node) or `pytest-benchmark` (Python) for hot paths; Reassure for React Native render regressions.
-* **Web UI / Usability:** Run Playwright end-to-end acceptance + `@axe-core/playwright` accessibility checks.
-* **Mobile (React Native):** Run Maestro or Detox critical-path flows + accessibility label checks.
+1. **Strict static analysis & lint:** Zero warnings on typechecking, linting, and IaC/CI syntax validation before running deeper suites.
+2. **Property-based & fuzz testing:** Required for parsers, reducers, math/pricing, validation, and transforms. Assert invariants (round-trip, idempotency, bounds) across generated/malformed inputs—never rely only on 2–3 hardcoded examples.
+3. **Mutation testing:** On High/Critical logic, mutate the changed module(s) to prove tests actually catch faults (target >= 80% mutation score). Each surviving mutant is dead code or a missing assertion.
+4. **Contract & schema testing:** Validate API, event, and client/server boundaries against a shared schema (OpenAPI, Protobuf, JSON Schema, consumer/provider contracts). Fuzz contracts against the spec where possible.
+5. **Lightweight formal verification:** For concurrency, billing, auth, or multi-step workflows, make illegal states unrepresentable (explicit state machines / discriminated types). Verify distributed/concurrent protocols with a small formal spec when stakes justify it.
+6. **Benchmarks & UI/a11y acceptance:** Benchmark hot paths for regressions. For user-facing UI (web/mobile), run automated critical-path acceptance flows and accessibility checks.
 
 ## Portable CI Template
 
-Use [examples/ci-preprod-gates.yml](./examples/ci-preprod-gates.yml) as a portable YAML reference to translate into your CI/CD provider.
-
-## Validation
-
-Confirm all executed gates exit `0`, record the mutation score and any surviving mutants, and include the exact commands in the Human Review Brief.
+Adapt [examples/ci-preprod-gates.yml](./examples/ci-preprod-gates.yml) to your CI/CD provider and language toolchain.

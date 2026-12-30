@@ -1,44 +1,32 @@
-# Safety Net Coverage Matrix (Pre-Production → Post-Release)
+# Safety Net Tool Matrix
 
-Mapping of engineering safety-net practices (Lauren Tan / Cindy Sridharan) to concrete
-skills and stack-specific tooling.
+Language- and platform-specific tool suggestions for each gate in the safety net.
+Use whatever equivalent is idiomatic in the target repository.
 
-## 1. Pre-Production (`preprod-rigor` + `security-threat-gate`)
+## Pre-Production (`preprod-rigor` + `security-threat-gate`)
 
-| Practice | TS / React (Web) | React Native | Node.js | Python | IaC / CI |
-| :--- | :--- | :--- | :--- | :--- | :--- |
-| **Static Analysis & Lint** | `tsc --noEmit`, ESLint | `tsc --noEmit`, ESLint | `tsc --noEmit`, ESLint | `ruff`, `mypy`/`pyright` | `tflint`, `actionlint`, `yamllint` |
-| **Property-Based Tests** | `fast-check` | `fast-check` | `fast-check` | `hypothesis` | Policy-as-code invariants |
-| **Fuzz Tests** | `fast-check` / Jazzer.js | `fast-check` | Jazzer.js | `atheris` / `hypothesis` | Malformed input vars |
-| **Mutation Tests** | StrykerJS | StrykerJS | StrykerJS | `mutmut` | — |
-| **Contract Tests** | Zod / OpenAPI / Pact | Zod / OpenAPI / Pact | Zod / OpenAPI / Pact | Pydantic / Schemathesis | Output/state schema checks |
-| **Formal Verification** | XState / branded types | XState / branded types | XState / TLA+ (critical) | TLA+ / CrossHair | OPA / Conftest |
-| **Benchmark & Perf** | `vitest bench`, Lighthouse | Reassure / FlashList perf | `mitata` / `tinybench` | `pytest-benchmark` | Plan/apply timing |
-| **UI/UX & Usability** | Playwright + `axe-core` | Maestro / Detox + a11y | — | — | — |
-| **Threat Modeling & Pen** | STRIDE, Semgrep, XSS/CSP | STRIDE, deep-link/storage | STRIDE, Semgrep, OWASP | STRIDE, Bandit/Semgrep | Checkov, Trivy, IAM least-priv |
+| Stack | Static / Lint | Property & Fuzz | Mutation | Contracts / Schemas | Perf / Bench | Security / SAST |
+| :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| **TS / JS (Web & Node)** | `tsc --noEmit`, ESLint | `fast-check`, Jazzer.js | StrykerJS | OpenAPI, Zod, Pact | `vitest bench`, `tinybench`, Lighthouse | Semgrep, `npm audit` |
+| **Mobile (RN / Native)** | Typecheck + platform lint | Property tests on pure state/parsers | StrykerJS / platform eq. | OpenAPI / shared schema | Reassure, startup/FPS profiler | Semgrep, secure storage & deep-link checks |
+| **Python** | `ruff`, `mypy`/`pyright` | `hypothesis`, `atheris` | `mutmut` | Pydantic, Schemathesis | `pytest-benchmark` | Semgrep, Bandit, `pip-audit` |
+| **Go** | `go vet`, `golangci-lint` | `testing/quick`, `go test -fuzz` | `gremlins` / `go-mutesting` | OpenAPI, Protobuf/Buf | `go test -bench` | `govulncheck`, `gosec`, Semgrep |
+| **Rust** | `cargo clippy`, `cargo check` | `proptest`, `cargo-fuzz` | `cargo-mutants` | Serde/JSON Schema, Protobuf | `criterion` | `cargo audit`, `cargo deny` |
+| **JVM (Java / Kotlin)** | SpotBugs, Error Prone, ktlint | jqwik, Jazzer | PITest | OpenAPI, Pact, Protobuf | JMH | Semgrep, Dependency-Check |
+| **.NET (C#)** | Roslyn analyzers | FsCheck, SharpFuzz | Stryker.NET | OpenAPI, Pact | BenchmarkDotNet | Semgrep, `dotnet list package --vulnerable` |
+| **SQL / Databases** | Migration linter, `EXPLAIN` | Seeded edge-case data | — | Backward-compat schema diff | Query plan benchmarks | Least-privilege roles, parameterized queries |
+| **IaC / CI** | `tflint`, `actionlint`, `yamllint` | Policy-as-code tests | — | Output/state schema checks | Plan/apply timing | Checkov, Trivy, OPA/Conftest |
 
-## 2. Testing in Production — Deploy (`prod-deploy-release`)
+## Deploy, Release & Post-Release (`prod-deploy-release` + `post-release-observability`)
 
-| Practice | Implementation Pattern |
+| Gate | Stack-Agnostic Pattern |
 | :--- | :--- |
-| **Config Tests** | Validate env vars & secrets at boot with Zod (TS/Node) or Pydantic `BaseSettings` (Python); `terraform plan` / `pulumi preview` in CI. |
-| **Load & Soak Tests** | `k6` or `locust` scripts targeting staging/canary endpoints; soak tests for memory leaks in Node.js/Python workers. |
-| **Shadowing / Tap Compare** | Mirror read/idempotent production traffic to the new version (NGINX/Envoy/ALB/Lambda) and diff responses without affecting users. |
-
-## 3. Testing in Production — Release (`prod-deploy-release`)
-
-| Practice | Implementation Pattern |
-| :--- | :--- |
-| **Feature Flagging** | Wrap new UI flows, RN screens, and API behaviors behind flags (LaunchDarkly, Unleash, Flagsmith, or config-driven flags). |
-| **Canarying & Traffic Shaping** | Progressive rollout (1% → 10% → 50% → 100%); for React Native, staged EAS Update / store rollout with version gates. |
-| **Exception Tracking** | Sentry (or equivalent) with uploaded source maps (React/RN/Node) and release/commit tags. |
-
-## 4. Testing in Production — Post-Release (`post-release-observability`)
-
-| Practice | Implementation Pattern |
-| :--- | :--- |
-| **Tracing & Logs/Events** | OpenTelemetry trace propagation (`traceparent`) from React/RN → Node/Python; structured JSON logs without PII. |
-| **RUM & Profiling** | Core Web Vitals (React), startup/FPS/ANR (RN), `clinic.js`/`0x` (Node), `py-spy`/`cProfile` (Python). |
-| **A/B Tests & Teeing** | Guardrail metrics on experiments; traffic teeing for offline replay. |
-| **Chaos Testing** | Fault injection (latency, 5xx, dependency down) to verify timeouts, retries, and circuit breakers. |
-| **Auditing & On-Call** | Immutable audit events for auth/billing/data mutations; SLO alerts + actionable runbook. |
+| **Config tests** | Schema-validate all env/config at startup; dry-run/plan IaC and fail on unexpected destructive diffs. |
+| **DB migrations** | Expand-and-contract (additive first, backfill, switch reads/writes, drop later); verify rollback. |
+| **Load & soak** | `k6` / `locust` / `hey` against staging or canary; sustained soak for memory/connection leaks. |
+| **Shadowing / tap compare** | Mirror read/idempotent prod traffic to candidate revision and diff status, latency, and payloads. |
+| **Feature flags & canary** | Progressive rollout (`1% -> 10% -> 50% -> 100%`) with fail-closed kill-switch and automated rollback SLOs. |
+| **Tracing & structured logs** | OpenTelemetry `traceparent` propagation; PII-redacted JSON logs with `trace_id` and `release`. |
+| **RUM & profiling** | Web Vitals (web), startup/crash-free/FPS (mobile), continuous CPU/memory profiling (services). |
+| **Chaos & auditing** | Explicit timeouts, retries with jitter, circuit breakers, fault injection; immutable audit trail for sensitive mutations. |
+| **On-call readiness** | Symptom-based SLO burn-rate alerts + concise rollback runbook executable in < 5 minutes. |
