@@ -5,6 +5,7 @@ from pathlib import Path
 import re
 import subprocess
 import sys
+import tempfile
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -69,13 +70,34 @@ def check_links(errors):
 
 
 def check_installer(errors):
-    result = subprocess.run(
-        [sys.executable, str(ROOT / "scripts/install.py"), "--dry-run"],
-        capture_output=True,
-        text=True,
-    )
-    if result.returncode != 0:
-        errors.append(f"install.py --dry-run failed ({result.returncode}): {result.stderr.strip()}")
+    installer = [sys.executable, str(ROOT / "scripts/install.py")]
+    with tempfile.TemporaryDirectory() as tmp:
+        skills_dir = str(Path(tmp) / "skills")
+        instructions_target = str(Path(tmp) / "AGENTS.md")
+        args = ["--skills-dir", skills_dir, "--instructions-target", instructions_target]
+
+        dry = subprocess.run([*installer, *args, "--dry-run"], capture_output=True, text=True)
+        if dry.returncode != 0:
+            errors.append(f"install.py --dry-run failed ({dry.returncode}): {dry.stderr.strip()}")
+            return
+
+        first = subprocess.run([*installer, *args], capture_output=True, text=True)
+        if first.returncode != 0:
+            errors.append(f"install.py copy failed ({first.returncode}): {first.stderr.strip()}")
+            return
+
+        if not (Path(instructions_target).is_file() and (Path(skills_dir) / "ai-safety-net" / "SKILL.md").is_file()):
+            errors.append("install.py copy did not create expected target files")
+            return
+
+        refuse = subprocess.run([*installer, *args], capture_output=True, text=True)
+        if refuse.returncode == 0:
+            errors.append("install.py should refuse overwriting existing targets without --force")
+            return
+
+        forced = subprocess.run([*installer, *args, "--force"], capture_output=True, text=True)
+        if forced.returncode != 0:
+            errors.append(f"install.py --force failed ({forced.returncode}): {forced.stderr.strip()}")
 
 
 def main():
